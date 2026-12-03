@@ -1,6 +1,9 @@
 from fastapi import FastAPI, HTTPException
+from codebase_indexer import index_repository
 from pydantic import BaseModel, HttpUrl
 from urllib.parse import urlparse
+from codebase_indexer import search_codebase
+from ai_service import generate_code_answer
 import requests
 from github_service import (
     get_repository_info,
@@ -101,3 +104,135 @@ def fetch_repository_files(request: RepositoryRequest):
             status_code=502,
             detail=f"GitHub request failed: {str(error)}"
         )
+
+
+@app.post("/index")
+def index_github_repository(request: RepositoryRequest):
+    parsed_url = urlparse(str(request.repo_url))
+    parts = parsed_url.path.strip("/").split("/")
+
+    if len(parts) < 2 or parsed_url.hostname != "github.com":
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide a valid GitHub repository URL."
+        )
+
+    owner = parts[0]
+    repo = parts[1].removesuffix(".git")
+    repo_name = f"{owner}/{repo}"
+
+    try:
+        files = get_repository_files(owner, repo)
+
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="No supported source files found."
+            )
+
+        chunk_count = index_repository(
+            files,
+            repo_name
+        )
+
+        return {
+            "message": "Repository indexed successfully!",
+            "repository": repo_name,
+            "files_processed": len(files),
+            "chunks_indexed": chunk_count
+        }
+
+    except requests.RequestException as error:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub request failed: {str(error)}"
+        )
+
+
+class CodeSearchRequest(BaseModel):
+    repo_name: str
+    question: str
+
+
+@app.post("/search")
+def search_repository_code(request: CodeSearchRequest):
+    try:
+        results = search_codebase(
+            request.question,
+            request.repo_name
+        )
+
+        matches = []
+
+        if results["documents"] and results["documents"][0]:
+            for document, metadata in zip(
+                results["documents"][0],
+                results["metadatas"][0]
+            ):
+                matches.append({
+                    "file_path": metadata["file_path"],
+                    "code": document
+                })
+
+        return {
+            "repository": request.repo_name,
+            "question": request.question,
+            "matches": matches
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+
+class AIQuestionRequest(BaseModel):
+    repo_name: str
+    question: str
+
+
+
+@app.post("/ask")
+def ask_question(request: AIQuestionRequest):
+    results = search_codebase(
+        request.question,
+        request.repo_name,
+        results_count=5
+    )
+
+    documents = results["documents"][0]
+    metadatas = results["metadatas"][0]
+
+    if not documents:
+        raise HTTPException(
+            status_code=404,
+            detail="No relevant code found. Index the repository first."
+        )
+
+    code_context_parts = []
+    sources = []
+
+    for document, metadata in zip(documents, metadatas):
+        file_path = metadata["file_path"]
+
+        code_context_parts.append(
+            f"FILE: {file_path}\nCODE:\n{document}"
+        )
+
+        if file_path not in sources:
+            sources.append(file_path)
+
+    code_context = "\n\n".join(code_context_parts)
+
+    answer = generate_code_answer(
+        request.question,
+        code_context
+    )
+
+    return {
+        "repository": request.repo_name,
+        "question": request.question,
+        "answer": answer,
+        "sources": sources
+    }
