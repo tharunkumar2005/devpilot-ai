@@ -3,6 +3,7 @@ from codebase_indexer import index_repository
 from pydantic import BaseModel, HttpUrl
 from urllib.parse import urlparse
 from codebase_indexer import search_codebase
+from fastapi.middleware.cors import CORSMiddleware
 from ai_service import generate_code_answer
 import requests
 from github_service import (
@@ -236,3 +237,11 @@ def ask_question(request: AIQuestionRequest):
         "answer": answer,
         "sources": sources
     }
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)

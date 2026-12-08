@@ -1,0 +1,144 @@
+
+import { useState } from "react";
+import {
+  Send,
+  Sparkles,
+  User,
+  FileCode,
+  LoaderCircle
+} from "lucide-react";
+
+import { askRepository } from "../services/api";
+
+function AssistantPanel({ repoName, onQuestionAsked }) {
+  const [question, setQuestion] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleAsk(e) {
+    e.preventDefault();
+
+    if (!question.trim() || loading) return;
+
+    const userQuestion = question.trim();
+
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", content: userQuestion }
+    ]);
+
+    setQuestion("");
+    setError("");
+    setLoading(true);
+
+    try {
+      const result = await askRepository(repoName, userQuestion);
+      onQuestionAsked();
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: result.answer,
+          sources: result.sources || []
+        }
+      ]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="assistant-panel">
+      <div className="assistant-heading">
+        <div>
+          <div className="assistant-title">
+            <Sparkles size={20} />
+            <h2>DevPilot AI Assistant</h2>
+          </div>
+          <p>Ask questions about your indexed repository.</p>
+        </div>
+
+        <span className="assistant-badge">
+          AI Powered
+        </span>
+      </div>
+
+      <div className="chat-messages">
+        {messages.length === 0 && (
+          <div className="chat-empty">
+            <Sparkles size={32} />
+            <h3>Let's understand your codebase</h3>
+            <p>Try asking about your project's architecture or functions.</p>
+          </div>
+        )}
+
+        {messages.map((message, index) => (
+          <div
+            className={`chat-message ${message.role}`}
+            key={index}
+          >
+            <div className="message-icon">
+              {message.role === "user" ? (
+                <User size={17} />
+              ) : (
+                <Sparkles size={17} />
+              )}
+            </div>
+
+            <div className="message-content">
+              <strong>
+                {message.role === "user" ? "You" : "DevPilot AI"}
+              </strong>
+
+              <p>{message.content}</p>
+
+              {message.sources?.length > 0 && (
+                <div className="message-sources">
+                  <strong>Sources</strong>
+
+                  {message.sources.map((source) => (
+                    <span key={source}>
+                      <FileCode size={14} />
+                      {source}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {loading && (
+          <div className="loading-message">
+            <LoaderCircle className="spinner" size={18} />
+            DevPilot is analyzing your code...
+          </div>
+        )}
+      </div>
+
+      {error && <p className="error-message">{error}</p>}
+
+      <form className="chat-input" onSubmit={handleAsk}>
+        <input
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ask anything about your codebase..."
+          disabled={loading}
+        />
+
+        <button
+          type="submit"
+          disabled={loading || !question.trim()}
+        >
+          <Send size={18} />
+        </button>
+      </form>
+    </section>
+  );
+}
+
+export default AssistantPanel;
