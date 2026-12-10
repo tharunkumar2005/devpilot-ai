@@ -5,16 +5,36 @@ import {
   Sparkles,
   User,
   FileCode,
-  LoaderCircle
+  LoaderCircle,
+  Copy,
+  Check
 } from "lucide-react";
 
 import { askRepository } from "../services/api";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 
 function AssistantPanel({ repoName, onQuestionAsked }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [copiedCode, setCopiedCode] = useState(null);
+
+async function handleCopy(code, id) {
+  try {
+    await navigator.clipboard.writeText(code);
+    setCopiedCode(id);
+
+    setTimeout(() => {
+      setCopiedCode(null);
+    }, 2000);
+  } catch {
+    setError("Unable to copy code.");
+  }
+}
 
   async function handleAsk(e) {
     e.preventDefault();
@@ -94,7 +114,58 @@ function AssistantPanel({ repoName, onQuestionAsked }) {
                 {message.role === "user" ? "You" : "DevPilot AI"}
               </strong>
 
-              <p>{message.content}</p>
+              <div className="markdown-content">
+  
+<div className="markdown-content">
+  
+<ReactMarkdown
+  remarkPlugins={[remarkGfm]}
+  components={{
+    pre({ children }) {
+      const codeElement = children?.props;
+      const className = codeElement?.className || "";
+      const match = /language-(\w+)/.exec(className);
+      const code = String(codeElement?.children || "").replace(/\n$/, "");
+      const codeId = `${index}-${code}`;
+
+      return (
+        <div className="code-block-wrapper">
+          <button
+            className="copy-code-button"
+            type="button"
+            onClick={() => handleCopy(code, codeId)}
+          >
+            {copiedCode === codeId ? (
+              <>
+                <Check size={14} />
+                Copied!
+              </>
+            ) : (
+              <>
+                <Copy size={14} />
+                Copy
+              </>
+            )}
+          </button>
+
+          <SyntaxHighlighter
+            style={oneDark}
+            language={match?.[1] || "text"}
+            PreTag="div"
+          >
+            {code}
+          </SyntaxHighlighter>
+        </div>
+      );
+    }
+  }}
+>
+  {message.content}
+</ReactMarkdown>
+
+</div>
+
+</div>
 
               {message.sources?.length > 0 && (
                 <div className="message-sources">
