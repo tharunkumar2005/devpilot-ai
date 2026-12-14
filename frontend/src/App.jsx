@@ -3,6 +3,7 @@ import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import RepositoryPanel from "./components/RepositoryPanel";
 import AssistantPanel from "./components/AssistantPanel";
+import RepositoryExplorer from "./components/RepositoryExplorer";
 import {
   FolderCode,
   FileCode2,
@@ -36,6 +37,11 @@ function App() {
   onRepositoryAnalyzed={(name) => setRepoName(name)}
   onRepositoryIndexed={(data) => setIndexStats(data)}
 />
+{repoName && (
+  <RepositoryExplorer
+    repoUrl={`https://github.com/${repoName}`}
+  />
+)}
           
 
           <div className="stats-grid">

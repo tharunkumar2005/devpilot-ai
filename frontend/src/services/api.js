@@ -21,7 +21,6 @@ export async function analyzeRepository(repoUrl) {
   return data;
 }
 
-
 export async function indexRepository(repoUrl) {
   const response = await fetch(`${API_BASE_URL}/index`, {
     method: "POST",
@@ -42,7 +41,6 @@ export async function indexRepository(repoUrl) {
   return data;
 }
 
-
 export async function askRepository(repoName, question) {
   const response = await fetch(`${API_BASE_URL}/ask`, {
     method: "POST",
@@ -59,6 +57,25 @@ export async function askRepository(repoName, question) {
 
   if (!response.ok) {
     throw new Error(data.detail || "Failed to get AI answer");
+  }
+  return data;
+}
+
+export async function fetchRepositoryFiles(repoUrl) {
+  const response = await fetch(`${API_BASE_URL}/files`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      repo_url: repoUrl,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Failed to fetch repository files");
   }
 
   return data;

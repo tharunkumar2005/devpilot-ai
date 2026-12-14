@@ -7,7 +7,8 @@ import {
   FileCode,
   LoaderCircle,
   Copy,
-  Check
+  Check,
+  ExternalLink
 } from "lucide-react";
 
 import { askRepository } from "../services/api";
@@ -171,12 +172,28 @@ async function handleCopy(code, id) {
                 <div className="message-sources">
                   <strong>Sources</strong>
 
-                  {message.sources.map((source) => (
-                    <span key={source}>
-                      <FileCode size={14} />
-                      {source}
-                    </span>
-                  ))}
+                  {message.sources.map((source) => {
+  const githubUrl =
+    `https://github.com/${repoName}/blob/HEAD/${source
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`;
+
+  return (
+    <a
+      key={source}
+      href={githubUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="source-link"
+      title={`Open ${source} on GitHub`}
+    >
+      <FileCode size={14} />
+      <span>{source}</span>
+      <ExternalLink size={13} />
+    </a>
+  );
+})}
                 </div>
               )}
             </div>
