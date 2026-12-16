@@ -909,3 +909,49 @@
     min-height: 350px;
   }
 }
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.copy-file-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #263247;
+  color: #cbd5e1;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.copy-file-button:hover {
+  background: #374151;
+  color: white;
+}
+.file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.file-name {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.file-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.file-metadata span:first-child {
+  color: #a5b4fc;
+  font-weight: 600;
+}

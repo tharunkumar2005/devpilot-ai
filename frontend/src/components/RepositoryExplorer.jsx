@@ -1,7 +1,46 @@
 
 import { useState } from "react";
-import { Search, FileCode, ExternalLink, FolderGit2 } from "lucide-react";
+import {
+  Search,
+  FileCode,
+  ExternalLink,
+  FolderGit2,
+  Copy,
+  Check,
+} from "lucide-react";
 import { fetchRepositoryFiles } from "../services/api";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+
+function getLanguage(filePath) {
+  const extension = filePath.split(".").pop().toLowerCase();
+
+  const languages = {
+    py: "python",
+    js: "javascript",
+    jsx: "jsx",
+    ts: "typescript",
+    tsx: "tsx",
+    html: "html",
+    css: "css",
+    json: "json",
+    md: "markdown",
+    sql: "sql",
+    yml: "yaml",
+    yaml: "yaml",
+    sh: "bash",
+  };
+
+  return languages[extension] || "text";
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} Bytes`;
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function RepositoryExplorer({ repoUrl }) {
   const [files, setFiles] = useState([]);
@@ -9,6 +48,20 @@ function RepositoryExplorer({ repoUrl }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+  try {
+    await navigator.clipboard.writeText(selectedFile.content);
+    setCopied(true);
+
+    setTimeout(() => {
+      setCopied(false);
+    }, 2000);
+  } catch (error) {
+    console.error("Failed to copy code:", error);
+  }
+}
 
   async function handleLoadFiles() {
     try {
@@ -38,6 +91,18 @@ setSelectedFile(null);
         .map(encodeURIComponent)
         .join("/")}`
     : "";
+
+  const selectedContent = selectedFile?.content ?? "";
+
+const lineCount = selectedContent
+  ? selectedContent.split(/\r\n|\r|\n/).length
+  : 0;
+
+const fileSize = new Blob([selectedContent]).size;
+
+const selectedLanguage = selectedFile
+  ? getLanguage(selectedFile.path)
+  : "";
 
   return (
     <section className="explorer-panel">
@@ -92,14 +157,43 @@ setSelectedFile(null);
             {selectedFile ? (
               <>
                 <div className="code-preview-header">
-                  <span>{selectedFile.path}</span>
-                  <a href={githubUrl} target="_blank" rel="noreferrer">
-                    View on GitHub <ExternalLink size={14} />
-                  </a>
-                </div>
-                <pre>
-                  <code>{selectedFile.content}</code>
-                </pre>
+  <div className="file-info">
+  <span className="file-name">{selectedFile.path}</span>
+
+  <div className="file-metadata">
+    <span>{selectedLanguage.toUpperCase()}</span>
+    <span>{lineCount} lines</span>
+    <span>{formatFileSize(fileSize)}</span>
+  </div>
+</div>
+
+  <div className="preview-actions">
+    <button onClick={handleCopy} className="copy-file-button">
+      {copied ? <Check size={14} /> : <Copy size={14} />}
+      {copied ? "Copied!" : "Copy"}
+    </button>
+
+    <a href={githubUrl} target="_blank" rel="noreferrer">
+      View on GitHub <ExternalLink size={14} />
+    </a>
+  </div>
+</div>
+                <SyntaxHighlighter
+  language={getLanguage(selectedFile.path)}
+  style={oneDark}
+  showLineNumbers
+  wrapLongLines
+  customStyle={{
+    margin: 0,
+    padding: "18px",
+    background: "#0b1220",
+    fontSize: "13px",
+    lineHeight: "1.7",
+    borderRadius: 0,
+  }}
+>
+  {selectedFile.content}
+</SyntaxHighlighter>
               </>
             ) : (
               <div className="empty-preview">
