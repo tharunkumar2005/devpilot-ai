@@ -80,3 +80,29 @@ export async function fetchRepositoryFiles(repoUrl) {
 
   return data;
 }
+
+
+export async function explainCode(question, code, filePath, mode = "explain") {
+  const response = await fetch(`${API_BASE_URL}/explain-code`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      question,
+      code,
+      file_path: filePath,
+      mode,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Failed to analyze code");
+  }
+
+  return data;
+}
+
+

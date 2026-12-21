@@ -245,3 +245,60 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+class CodeExplanationRequest(BaseModel):
+    question: str
+    code: str
+    file_path: str
+    mode: str = "explain"
+
+
+
+@app.post("/explain-code")
+def explain_code(request: CodeExplanationRequest):
+
+    if not request.code.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Please select some code to explain."
+        )
+
+    prompts = {
+        "explain": "Explain what this code does clearly.",
+        "line_by_line": "Explain this code line by line.",
+        "bugs": "Identify potential bugs and explain why they may occur. Only report issues supported by the code.",
+        "improve": "Suggest ways to improve this code. Include an improved version when appropriate."
+    }
+
+    if request.mode not in prompts:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid analysis mode."
+        )
+
+    code_context = f"""
+FILE: {request.file_path}
+
+SELECTED CODE:
+{request.code}
+"""
+
+    try:
+        answer = generate_code_answer(
+            prompts[request.mode],
+            code_context
+        )
+
+        return {
+            "file_path": request.file_path,
+            "mode": request.mode,
+            "answer": answer
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"AI explanation failed: {str(error)}"
+        )

@@ -7,18 +7,26 @@ def generate_code_answer(question, code_context):
     prompt = f"""
 You are DevPilot AI, an expert software engineering assistant.
 
-Answer the user's question using the repository code below.
+The user has selected a piece of source code from their repository.
 
-If the code does not contain enough information,
-clearly say so. Never invent implementation details.
+Analyze the provided code and answer the user's request.
 
-USER QUESTION:
+Instructions:
+1. Explain the code clearly and accurately.
+2. If asked, explain the code line by line.
+3. Identify potential bugs only when supported by the code.
+4. Suggest improvements when requested.
+5. Never invent implementation details.
+6. If the code lacks enough context, clearly mention that.
+7. Use Markdown formatting for readability.
+
+USER REQUEST:
 {question}
 
-REPOSITORY CODE:
+SELECTED SOURCE CODE:
 {code_context}
 
-Explain clearly and mention relevant file names.
+Provide a clear, useful answer.
 """
 
     response = ollama.chat(

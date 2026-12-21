@@ -7,10 +7,14 @@ import {
   FolderGit2,
   Copy,
   Check,
+  Sparkles
 } from "lucide-react";
 import { fetchRepositoryFiles } from "../services/api";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { explainCode } from "../services/api";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 function getLanguage(filePath) {
   const extension = filePath.split(".").pop().toLowerCase();
@@ -49,6 +53,34 @@ function RepositoryExplorer({ repoUrl }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [explanation, setExplanation] = useState("");
+  const [explaining, setExplaining] = useState(false);
+  const [explainError, setExplainError] = useState("");
+  const [analysisMode, setAnalysisMode] = useState("explain");
+
+async function handleExplainCode(mode = analysisMode) {
+  if (!selectedFile) return;
+
+  try {
+    setExplaining(true);
+    setExplainError("");
+    setExplanation("");
+    setAnalysisMode(mode);
+
+    const data = await explainCode(
+      "Analyze this code.",
+      selectedFile.content,
+      selectedFile.path,
+      mode
+    );
+
+    setExplanation(data.answer);
+  } catch (error) {
+    setExplainError(error.message);
+  } finally {
+    setExplaining(false);
+  }
+}
 
   async function handleCopy() {
   try {
@@ -166,7 +198,47 @@ const selectedLanguage = selectedFile
     <span>{formatFileSize(fileSize)}</span>
   </div>
 </div>
+  <button
+  onClick={handleExplainCode}
+  disabled={explaining}
+  className="explain-button"
+>
+  <Sparkles size={14} />
+  {explaining ? "Analyzing..." : "Explain Code"}
+</button>
+<div className="analysis-modes">
+  <button
+    className={analysisMode === "explain" ? "active" : ""}
+    onClick={() => handleExplainCode("explain")}
+    disabled={explaining}
+  >
+    Explain
+  </button>
 
+  <button
+    className={analysisMode === "line_by_line" ? "active" : ""}
+    onClick={() => handleExplainCode("line_by_line")}
+    disabled={explaining}
+  >
+    Line by Line
+  </button>
+
+  <button
+    className={analysisMode === "bugs" ? "active" : ""}
+    onClick={() => handleExplainCode("bugs")}
+    disabled={explaining}
+  >
+    Find Bugs
+  </button>
+
+  <button
+    className={analysisMode === "improve" ? "active" : ""}
+    onClick={() => handleExplainCode("improve")}
+    disabled={explaining}
+  >
+    Improve Code
+  </button>
+</div>
   <div className="preview-actions">
     <button onClick={handleCopy} className="copy-file-button">
       {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -194,6 +266,22 @@ const selectedLanguage = selectedFile
 >
   {selectedFile.content}
 </SyntaxHighlighter>
+{explainError && (
+  <p className="error-message">{explainError}</p>
+)}
+
+{explanation && (
+  <div className="explanation-panel">
+    <h3>
+      <Sparkles size={18} />
+      AI Code Explanation
+    </h3>
+
+    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+      {explanation}
+    </ReactMarkdown>
+  </div>
+)}
               </>
             ) : (
               <div className="empty-preview">
