@@ -41,7 +41,7 @@ export async function indexRepository(repoUrl) {
   return data;
 }
 
-export async function askRepository(repoName, question) {
+export async function askRepository(repoName, question, history = []) {
   const response = await fetch(`${API_BASE_URL}/ask`, {
     method: "POST",
     headers: {
@@ -49,15 +49,17 @@ export async function askRepository(repoName, question) {
     },
     body: JSON.stringify({
       repo_name: repoName,
-      question: question,
+      question,
+      history,
     }),
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.detail || "Failed to get AI answer");
+    throw new Error(data.detail || "Failed to get AI response");
   }
+
   return data;
 }
 

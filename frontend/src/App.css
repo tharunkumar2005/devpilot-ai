@@ -1023,7 +1023,7 @@
   font-size: 13px;
   transition: all 0.2s ease;
 }
-
+  
 .analysis-modes button:hover {
   background: rgba(99, 102, 241, 0.1);
 }
@@ -1036,5 +1036,31 @@
 
 .analysis-modes button:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+.assistant-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.clear-chat-button {
+  padding: 7px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.clear-chat-button:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: #ef4444;
+}
+
+.clear-chat-button:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }

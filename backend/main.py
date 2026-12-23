@@ -191,6 +191,7 @@ def search_repository_code(request: CodeSearchRequest):
 class AIQuestionRequest(BaseModel):
     repo_name: str
     question: str
+    history: list[dict] = []    
 
 
 
@@ -228,7 +229,8 @@ def ask_question(request: AIQuestionRequest):
 
     answer = generate_code_answer(
         request.question,
-        code_context
+        code_context,
+        request.history
     )
 
     return {
@@ -237,6 +239,7 @@ def ask_question(request: AIQuestionRequest):
         "answer": answer,
         "sources": sources
     }
+
 
 app.add_middleware(
     CORSMiddleware,

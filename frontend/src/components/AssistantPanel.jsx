@@ -23,7 +23,7 @@ function AssistantPanel({ repoName, onQuestionAsked }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copiedCode, setCopiedCode] = useState(null);
-
+  const [chatHistory, setChatHistory] = useState([]);
 async function handleCopy(code, id) {
   try {
     await navigator.clipboard.writeText(code);
@@ -37,40 +37,68 @@ async function handleCopy(code, id) {
   }
 }
 
-  async function handleAsk(e) {
-    e.preventDefault();
+function handleClearChat() {
+  setMessages([]);
+  setChatHistory([]);
+  setError("");
+  setQuestion("");
+}
 
-    if (!question.trim() || loading) return;
+async function handleAsk(e) {
+  e.preventDefault();
 
-    const userQuestion = question.trim();
+  if (!question.trim() || loading) return;
+
+  const userQuestion = question.trim();
+
+  const updatedHistory = [
+    ...chatHistory,
+    { role: "user", content: userQuestion }
+  ];
+
+  setMessages((previous) => [
+    ...previous,
+    { role: "user", content: userQuestion }
+  ]);
+
+  setQuestion("");
+  setError("");
+  setLoading(true);
+
+  try {
+    const result = await askRepository(
+      repoName,
+      userQuestion,
+      chatHistory
+    );
+
+    const assistantMessage = {
+      role: "assistant",
+      content: result.answer,
+      sources: result.sources || []
+    };
 
     setMessages((previous) => [
       ...previous,
-      { role: "user", content: userQuestion }
+      assistantMessage
     ]);
 
-    setQuestion("");
-    setError("");
-    setLoading(true);
+    setChatHistory([
+      ...updatedHistory,
+      {
+        role: "assistant",
+        content: result.answer
+      }
+    ]);
 
-    try {
-      const result = await askRepository(repoName, userQuestion);
-      onQuestionAsked();
-
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: result.answer,
-          sources: result.sources || []
-        }
-      ]);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    onQuestionAsked();
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
   }
+}
+
 
   return (
     <section className="assistant-panel">
@@ -83,9 +111,20 @@ async function handleCopy(code, id) {
           <p>Ask questions about your indexed repository.</p>
         </div>
 
-        <span className="assistant-badge">
-          AI Powered
-        </span>
+        <div className="assistant-header-actions">
+  <button
+    className="clear-chat-button"
+    onClick={handleClearChat}
+    disabled={messages.length === 0 || loading}
+    type="button"
+  >
+    Clear Chat
+  </button>
+
+  <span className="assistant-badge">
+    AI Powered
+  </span>
+</div>
       </div>
 
       <div className="chat-messages">
