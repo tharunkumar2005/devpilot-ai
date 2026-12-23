@@ -4,6 +4,7 @@ from pydantic import BaseModel, HttpUrl
 from urllib.parse import urlparse
 from codebase_indexer import search_codebase
 from fastapi.middleware.cors import CORSMiddleware
+from dependency_analyzer import analyze_python_dependencies
 from ai_service import generate_code_answer
 import requests
 from github_service import (
@@ -305,3 +306,54 @@ SELECTED CODE:
             status_code=500,
             detail=f"AI explanation failed: {str(error)}"
         )
+
+
+
+@app.post("/architecture")
+def get_repository_architecture(request: RepositoryRequest):
+
+    url = str(request.repo_url)
+    parts = url.rstrip("/").split("/")
+
+    if (
+        len(parts) != 5
+        or parts[0] != "https:"
+        or parts[2] != "github.com"
+        or not parts[3]
+        or not parts[4]
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Enter a valid GitHub repository URL"
+        )
+
+    owner = parts[3]
+    repo = parts[4]
+
+    try:
+        files = get_repository_files(owner, repo)
+
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="No repository files found."
+            )
+
+        architecture = analyze_python_dependencies(files)
+
+        return {
+            "repository": f"{owner}/{repo}",
+            "file_count": len(architecture["nodes"]),
+            "dependency_count": len(architecture["edges"]),
+            "architecture": architecture
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Architecture analysis failed: {str(error)}"
+        )
+

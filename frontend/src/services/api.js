@@ -108,3 +108,24 @@ export async function explainCode(question, code, filePath, mode = "explain") {
 }
 
 
+export async function fetchArchitecture(repoUrl) {
+  const response = await fetch(`${API_BASE_URL}/architecture`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      repo_url: repoUrl,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.detail || "Failed to analyze repository architecture"
+    );
+  }
+
+  return data;
+}

@@ -4,6 +4,7 @@ import Header from "./components/Header";
 import RepositoryPanel from "./components/RepositoryPanel";
 import AssistantPanel from "./components/AssistantPanel";
 import RepositoryExplorer from "./components/RepositoryExplorer";
+import ArchitectureGraph from "./components/ArchitectureGraph";
 import {
   FolderCode,
   FileCode2,
@@ -39,6 +40,11 @@ function App() {
 />
 {repoName && (
   <RepositoryExplorer
+    repoUrl={`https://github.com/${repoName}`}
+  />
+)}
+{repoName && (
+  <ArchitectureGraph
     repoUrl={`https://github.com/${repoName}`}
   />
 )}

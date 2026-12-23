@@ -1023,7 +1023,7 @@
   font-size: 13px;
   transition: all 0.2s ease;
 }
-  
+
 .analysis-modes button:hover {
   background: rgba(99, 102, 241, 0.1);
 }
@@ -1063,4 +1063,40 @@
 .clear-chat-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.architecture-panel {
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.architecture-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.architecture-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.architecture-stats {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.architecture-graph {
+  height: 500px;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f172a;
 }
