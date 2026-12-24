@@ -57,3 +57,56 @@ Answer using the repository context and previous conversation.
     )
 
     return response["message"]["content"]
+
+
+def review_code(code, language="python"):
+
+    messages = [
+        {
+            "role": "system",
+            "content": """
+You are DevPilot AI, an expert senior software engineer
+and code reviewer.
+
+Review the submitted code carefully.
+
+Look for:
+1. Bugs and logical errors.
+2. Security vulnerabilities.
+3. Performance problems.
+4. Code quality and maintainability issues.
+
+For every issue:
+- Explain the problem.
+- Mention its severity (Critical, High, Medium, or Low).
+- Suggest a practical fix.
+
+If no issues are found, clearly say so.
+
+Do not invent problems. Only report issues supported
+by the submitted code.
+
+Format your review using Markdown.
+"""
+        },
+        {
+            "role": "user",
+            "content": f"""
+Programming Language: {language}
+
+Review the following code:
+
+```{language}
+{code}
+```
+"""
+        }
+    ]
+
+    response = ollama.chat(
+        model="qwen2.5-coder:1.5b",
+        messages=messages
+    )
+
+    return response["message"]["content"]
+

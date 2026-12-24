@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 from codebase_indexer import search_codebase
 from fastapi.middleware.cors import CORSMiddleware
 from dependency_analyzer import analyze_python_dependencies
-from ai_service import generate_code_answer
+from ai_service import generate_code_answer, review_code
 import requests
 from github_service import (
     get_repository_info,
@@ -194,6 +194,10 @@ class AIQuestionRequest(BaseModel):
     question: str
     history: list[dict] = []    
 
+class CodeReviewRequest(BaseModel):
+    code: str
+    language: str = "python"
+
 
 
 @app.post("/ask")
@@ -356,4 +360,29 @@ def get_repository_architecture(request: RepositoryRequest):
             status_code=500,
             detail=f"Architecture analysis failed: {str(error)}"
         )
+
+@app.post("/review-code")
+def review_code_endpoint(request: CodeReviewRequest):
+
+    if not request.code.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Code cannot be empty."
+        )
+
+    try:
+        review = review_code(
+            request.code,
+            request.language
+        )
+
+        return {
+            "review": review
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Code review failed: {str(error)}"
+        )   
 
